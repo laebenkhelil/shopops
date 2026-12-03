@@ -1,6 +1,6 @@
 releases:
   - name: "catalog"
-    namespace: "retail"
+    namespace: "default"
     chart: ../catalog/chart
     wait: true
     values:
@@ -13,7 +13,7 @@ releases:
           create: true
 
   - name: "carts"
-    namespace: "retail"
+    namespace: "default"
     chart: ../cart/chart
     wait: true
     values:
@@ -26,7 +26,7 @@ releases:
           create: true
 
   - name: "orders"
-    namespace: "retail"
+    namespace: "default"
     chart: ../orders/chart
     wait: true
     values:
@@ -43,7 +43,7 @@ releases:
           create: true
 
   - name: "checkout"
-    namespace: "retail"
+    namespace: "default"
     chart: ../checkout/chart
     wait: true
     values:
@@ -58,7 +58,7 @@ releases:
           create: true
 
   - name: "ui"
-    namespace: "retail"
+    namespace: "default"
     chart: ../ui/chart
     wait: true
     timeout: 600
