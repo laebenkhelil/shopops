@@ -90,7 +90,7 @@ resource "aws_eks_cluster" "shopops" {
 
   vpc_config {
     subnet_ids              = aws_subnet.public[*].id
-    endpoint_private_access = false
+    endpoint_private_access = true
     endpoint_public_access  = true
   }
 }

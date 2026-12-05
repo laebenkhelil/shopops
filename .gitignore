@@ -39,3 +39,6 @@ screenshots
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+aws-auth-backup.yaml
+cloudtrail-worker.json
+worker-userdata.txt
