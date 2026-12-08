@@ -158,7 +158,7 @@ pipeline {
                     kubectl get statefulsets \
                       -n ${K8S_NAMESPACE}
 
-                    echo "========== CARTS LOGS =========="
+                    echo "========== CARTS CURRENT LOGS =========="
 
                     kubectl logs deployment/carts \
                       -n ${K8S_NAMESPACE} \
@@ -178,7 +178,7 @@ pipeline {
                     kubectl describe deployment carts \
                       -n ${K8S_NAMESPACE}
 
-                    echo "========== CATALOG LOGS =========="
+                    echo "========== CATALOG CURRENT LOGS =========="
 
                     kubectl logs deployment/catalog \
                       -n ${K8S_NAMESPACE} \
@@ -204,8 +204,7 @@ pipeline {
                       -n ${K8S_NAMESPACE} \
                       --all-containers=true \
                       --tail=100 || true
-                    echo "========== CARTS LOGS =========="
-kubectl logs deployment/carts -n ${K8S_NAMESPACE} --all-containers=true --tail=100
+
                     echo "========== ALL RETAIL RESOURCES =========="
 
                     kubectl get all -n ${K8S_NAMESPACE}
