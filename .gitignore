@@ -39,3 +39,6 @@ screenshots
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+# Local SSM configuration files
+ssm-params.json
+terraform/shopops/ssm-jenkins*.json
