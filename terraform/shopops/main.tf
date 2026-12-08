@@ -14,10 +14,10 @@ terraform {
   }
 
   backend "s3" {
-    bucket         = "shopops-tfstate-471112598898"
-    key            = "shopops/terraform.tfstate"
-    region         = "us-east-1"
-    dynamodb_table = "shopops-terraform-locks"
+    bucket       = "shopops-tfstate-753-shopops-2026"
+    key          = "shopops/terraform.tfstate"
+    region       = "us-east-1"
+    use_lockfile = true
   }
 }
 
@@ -34,6 +34,13 @@ provider "aws" {
 
 data "aws_iam_role" "lab_role" {
   name = "LabRole"
+}
+data "aws_iam_role" "eks_cluster_role" {
+  name = "c241432a6052644l18904661t1w753148-LabEksClusterRole-2PYAtVCf7MdS"
+}
+
+data "aws_iam_role" "eks_node_role" {
+  name = "c241432a6052644l18904661t1w753148296-LabEksNodeRole-k97rkOKl0Q0D"
 }
 
 resource "aws_ecr_repository" "ui" {
@@ -85,8 +92,11 @@ resource "aws_dynamodb_table" "incidents" {
 
 resource "aws_eks_cluster" "shopops" {
   name     = "eks-shopops"
-  role_arn = data.aws_iam_role.lab_role.arn
+  role_arn = data.aws_iam_role.eks_cluster_role.arn
   version  = "1.36"
+  access_config {
+    authentication_mode = "API_AND_CONFIG_MAP"
+  }
 
   vpc_config {
     subnet_ids              = aws_subnet.public[*].id
@@ -94,11 +104,31 @@ resource "aws_eks_cluster" "shopops" {
     endpoint_public_access  = true
   }
 }
+resource "aws_eks_access_entry" "jenkins" {
+  cluster_name  = aws_eks_cluster.shopops.name
+  principal_arn = data.aws_iam_role.lab_role.arn
+  type          = "STANDARD"
+}
 
+resource "aws_eks_access_policy_association" "jenkins" {
+  cluster_name  = aws_eks_cluster.shopops.name
+  principal_arn = data.aws_iam_role.lab_role.arn
+
+  policy_arn = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSEditPolicy"
+
+  access_scope {
+    type       = "namespace"
+    namespaces = ["retail"]
+  }
+
+  depends_on = [
+    aws_eks_access_entry.jenkins
+  ]
+}
 resource "aws_eks_node_group" "workers" {
   cluster_name    = aws_eks_cluster.shopops.name
   node_group_name = "shopops-workers"
-  node_role_arn   = data.aws_iam_role.lab_role.arn
+  node_role_arn   = data.aws_iam_role.eks_node_role.arn
   subnet_ids      = aws_subnet.public[*].id
   instance_types  = ["t3.medium"]
 
