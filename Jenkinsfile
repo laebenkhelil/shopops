@@ -46,7 +46,7 @@ pipeline {
         stage('Trivy Scan') {
             steps {
                 sh '''
-                    trivy image \
+                    TMPDIR=/var/tmp trivy image \
                       --severity HIGH,CRITICAL \
                       --exit-code 0 \
                       ${IMAGE_URI}
