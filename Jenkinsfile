@@ -130,6 +130,9 @@ pipeline {
 
                     echo "========== SERVICES =========="
                     kubectl get services -n ${K8S_NAMESPACE}
+
+                    echo "========== ALL RETAIL RESOURCES =========="
+                    kubectl get all -n ${K8S_NAMESPACE}
                 '''
             }
         }
