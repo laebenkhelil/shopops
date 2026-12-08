@@ -74,7 +74,7 @@ pipeline {
 
                     kubectl create namespace ${K8S_NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
 
-                    kubectl apply -f kubernetes/ui-only.yaml
+                    kubectl apply -f kubernetes/retail-store.yaml
 
                     kubectl set image deployment/ui \
                       ui=${IMAGE_URI} \
