@@ -66,26 +66,50 @@ pipeline {
         }
 
         stage('Deploy to EKS') {
-    steps {
-        sh '''
-            aws eks update-kubeconfig \
-              --region ${AWS_REGION} \
-              --name ${EKS_CLUSTER}
+            steps {
+                sh '''
+                    aws eks update-kubeconfig \
+                      --region ${AWS_REGION} \
+                      --name ${EKS_CLUSTER}
 
-            kubectl create namespace ${K8S_NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
+                    kubectl create namespace ${K8S_NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
 
-            kubectl apply -f kubernetes/ui-only.yaml
+                    kubectl apply -f kubernetes/ui-only.yaml
 
-            kubectl set image deployment/ui \
-              ui=${IMAGE_URI} \
-              -n ${K8S_NAMESPACE}
+                    kubectl set image deployment/ui \
+                      ui=${IMAGE_URI} \
+                      -n ${K8S_NAMESPACE}
 
-            kubectl rollout status deployment/ui \
-              -n ${K8S_NAMESPACE} \
-              --timeout=180s
-        '''
-    }
-}
+                    kubectl rollout status deployment/ui \
+                      -n ${K8S_NAMESPACE} \
+                      --timeout=180s
+                '''
+            }
+        }
+
+        stage('Get UI LoadBalancer URL') {
+            steps {
+                sh '''
+                    echo "Waiting for LoadBalancer external address..."
+
+                    for i in $(seq 1 30); do
+                        LB_HOST=$(kubectl get service ui \
+                          -n ${K8S_NAMESPACE} \
+                          -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+
+                        if [ -n "$LB_HOST" ]; then
+                            echo "UI URL: http://$LB_HOST"
+                            exit 0
+                        fi
+
+                        sleep 10
+                    done
+
+                    echo "LoadBalancer address is still pending."
+                    kubectl get service ui -n ${K8S_NAMESPACE}
+                '''
+            }
+        }
     }
 
     post {
