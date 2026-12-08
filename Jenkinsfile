@@ -110,23 +110,30 @@ pipeline {
                 '''
             }
         }
-    }
-            stage('Diagnose UI Error') {
+
+        stage('Diagnose UI Error') {
             steps {
                 sh '''
-                    echo "=== PODS ==="
+                    echo "========== PODS =========="
                     kubectl get pods -n ${K8S_NAMESPACE} -o wide
 
-                    echo "=== DEPLOYMENT ==="
+                    echo "========== DEPLOYMENT =========="
                     kubectl describe deployment ui -n ${K8S_NAMESPACE}
 
-                    echo "=== UI POD LOGS ==="
+                    echo "========== UI POD LOGS =========="
                     for POD in $(kubectl get pods -n ${K8S_NAMESPACE} -o name); do
-                        kubectl logs $POD -n ${K8S_NAMESPACE} --all-containers=true --tail=80
+                        kubectl logs $POD \
+                          -n ${K8S_NAMESPACE} \
+                          --all-containers=true \
+                          --tail=80
                     done
+
+                    echo "========== SERVICES =========="
+                    kubectl get services -n ${K8S_NAMESPACE}
                 '''
             }
         }
+    }
 
     post {
         always {
