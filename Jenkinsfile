@@ -72,6 +72,8 @@ pipeline {
                       --region ${AWS_REGION} \
                       --name ${EKS_CLUSTER}
 
+                    kubectl apply -f kubernetes/ui-only.yaml
+
                     kubectl set image deployment/ui \
                       ui=${IMAGE_URI} \
                       -n ${K8S_NAMESPACE}
