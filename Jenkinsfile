@@ -31,6 +31,7 @@ pipeline {
                 }
 
                 sh 'aws sts get-caller-identity'
+                sh 'echo "Image URI: ${IMAGE_URI}"'
             }
         }
 
@@ -72,17 +73,36 @@ pipeline {
                       --region ${AWS_REGION} \
                       --name ${EKS_CLUSTER}
 
-                    kubectl create namespace ${K8S_NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
+                    echo "========== CREATE NAMESPACE =========="
 
-                    kubectl apply -f kubernetes/retail-store.yaml -n ${K8S_NAMESPACE}
+                    kubectl create namespace ${K8S_NAMESPACE} \
+                      --dry-run=client -o yaml | kubectl apply -f -
+
+                    echo "========== APPLY RETAIL APPLICATION =========="
+
+                    kubectl apply \
+                      -f kubernetes/retail-store.yaml \
+                      -n ${K8S_NAMESPACE}
+
+                    echo "========== UPDATE UI IMAGE =========="
 
                     kubectl set image deployment/ui \
                       ui=${IMAGE_URI} \
                       -n ${K8S_NAMESPACE}
 
+                    echo "========== WAIT FOR UI =========="
+
                     kubectl rollout status deployment/ui \
                       -n ${K8S_NAMESPACE} \
                       --timeout=180s
+
+                    echo "========== DEPLOYMENTS =========="
+
+                    kubectl get deployments -n ${K8S_NAMESPACE}
+
+                    echo "========== PODS =========="
+
+                    kubectl get pods -n ${K8S_NAMESPACE} -o wide
                 '''
             }
         }
@@ -93,12 +113,15 @@ pipeline {
                     echo "Waiting for LoadBalancer external address..."
 
                     for i in $(seq 1 30); do
+
                         LB_HOST=$(kubectl get service ui \
                           -n ${K8S_NAMESPACE} \
                           -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
 
                         if [ -n "$LB_HOST" ]; then
+                            echo "================================="
                             echo "UI URL: http://$LB_HOST"
+                            echo "================================="
                             exit 0
                         fi
 
@@ -106,33 +129,91 @@ pipeline {
                     done
 
                     echo "LoadBalancer address is still pending."
+
                     kubectl get service ui -n ${K8S_NAMESPACE}
                 '''
             }
         }
 
-        stage('Diagnose UI Error') {
+        stage('Diagnose Application') {
             steps {
                 sh '''
-                    echo "========== PODS =========="
-                    kubectl get pods -n ${K8S_NAMESPACE} -o wide
+                    echo "========== ALL PODS =========="
 
-                    echo "========== DEPLOYMENT =========="
-                    kubectl describe deployment ui -n ${K8S_NAMESPACE}
+                    kubectl get pods \
+                      -n ${K8S_NAMESPACE} -o wide
 
-                    echo "========== UI POD LOGS =========="
-                    for POD in $(kubectl get pods -n ${K8S_NAMESPACE} -o name); do
-                        kubectl logs $POD \
-                          -n ${K8S_NAMESPACE} \
-                          --all-containers=true \
-                          --tail=80
-                    done
+                    echo "========== ALL SERVICES =========="
 
-                    echo "========== SERVICES =========="
-                    kubectl get services -n ${K8S_NAMESPACE}
+                    kubectl get services \
+                      -n ${K8S_NAMESPACE}
+
+                    echo "========== ALL DEPLOYMENTS =========="
+
+                    kubectl get deployments \
+                      -n ${K8S_NAMESPACE}
+
+                    echo "========== ALL STATEFULSETS =========="
+
+                    kubectl get statefulsets \
+                      -n ${K8S_NAMESPACE}
+
+                    echo "========== CARTS LOGS =========="
+
+                    kubectl logs deployment/carts \
+                      -n ${K8S_NAMESPACE} \
+                      --all-containers=true \
+                      --tail=100 || true
+
+                    echo "========== CARTS PREVIOUS LOGS =========="
+
+                    kubectl logs deployment/carts \
+                      -n ${K8S_NAMESPACE} \
+                      --all-containers=true \
+                      --previous \
+                      --tail=100 || true
+
+                    echo "========== CARTS DETAILS =========="
+
+                    kubectl describe deployment carts \
+                      -n ${K8S_NAMESPACE}
+
+                    echo "========== CATALOG LOGS =========="
+
+                    kubectl logs deployment/catalog \
+                      -n ${K8S_NAMESPACE} \
+                      --all-containers=true \
+                      --tail=100 || true
+
+                    echo "========== CATALOG PREVIOUS LOGS =========="
+
+                    kubectl logs deployment/catalog \
+                      -n ${K8S_NAMESPACE} \
+                      --all-containers=true \
+                      --previous \
+                      --tail=100 || true
+
+                    echo "========== CATALOG DETAILS =========="
+
+                    kubectl describe deployment catalog \
+                      -n ${K8S_NAMESPACE}
+
+                    echo "========== UI LOGS =========="
+
+                    kubectl logs deployment/ui \
+                      -n ${K8S_NAMESPACE} \
+                      --all-containers=true \
+                      --tail=100 || true
 
                     echo "========== ALL RETAIL RESOURCES =========="
+
                     kubectl get all -n ${K8S_NAMESPACE}
+
+                    echo "========== RECENT EVENTS =========="
+
+                    kubectl get events \
+                      -n ${K8S_NAMESPACE} \
+                      --sort-by=.lastTimestamp
                 '''
             }
         }
@@ -140,7 +221,16 @@ pipeline {
 
     post {
         always {
+            echo 'Cleaning Jenkins workspace...'
             cleanWs()
+        }
+
+        success {
+            echo 'ShopOps UI pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'ShopOps pipeline failed. Check the Console Output.'
         }
     }
 }
