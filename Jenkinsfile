@@ -66,24 +66,26 @@ pipeline {
         }
 
         stage('Deploy to EKS') {
-            steps {
-                sh '''
-                    aws eks update-kubeconfig \
-                      --region ${AWS_REGION} \
-                      --name ${EKS_CLUSTER}
+    steps {
+        sh '''
+            aws eks update-kubeconfig \
+              --region ${AWS_REGION} \
+              --name ${EKS_CLUSTER}
 
-                    kubectl apply -f kubernetes/ui-only.yaml
+            kubectl create namespace ${K8S_NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
 
-                    kubectl set image deployment/ui \
-                      ui=${IMAGE_URI} \
-                      -n ${K8S_NAMESPACE}
+            kubectl apply -f kubernetes/ui-only.yaml
 
-                    kubectl rollout status deployment/ui \
-                      -n ${K8S_NAMESPACE} \
-                      --timeout=180s
-                '''
-            }
-        }
+            kubectl set image deployment/ui \
+              ui=${IMAGE_URI} \
+              -n ${K8S_NAMESPACE}
+
+            kubectl rollout status deployment/ui \
+              -n ${K8S_NAMESPACE} \
+              --timeout=180s
+        '''
+    }
+}
     }
 
     post {
