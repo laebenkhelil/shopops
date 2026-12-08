@@ -78,6 +78,16 @@ pipeline {
                     kubectl create namespace ${K8S_NAMESPACE} \
                       --dry-run=client -o yaml | kubectl apply -f -
 
+                    echo "========== DEPLOY CARTS DYNAMODB LOCAL =========="
+
+                    kubectl apply \
+                      -f kubernetes/carts-dynamodb-local.yaml \
+                      -n ${K8S_NAMESPACE}
+
+                    kubectl rollout status deployment/carts-db \
+                      -n ${K8S_NAMESPACE} \
+                      --timeout=120s
+
                     echo "========== APPLY RETAIL APPLICATION =========="
 
                     kubectl apply \

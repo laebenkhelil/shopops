@@ -240,10 +240,10 @@ metadata:
 data:
   RETAIL_CART_PERSISTENCE_PROVIDER: dynamodb
   RETAIL_CART_PERSISTENCE_DYNAMODB_TABLE_NAME: shopops-carts
-  RETAIL_CART_PERSISTENCE_DYNAMODB_CREATE_TABLE: "false"
+  RETAIL_CART_PERSISTENCE_DYNAMODB_CREATE_TABLE: "true"
+  RETAIL_CART_PERSISTENCE_DYNAMODB_ENDPOINT: http://carts-db:8000
   AWS_REGION: us-east-1
 ---
-
 # Source: retail-store-sample-cart-chart/templates/service.yaml
 apiVersion: v1
 kind: Service
@@ -313,6 +313,10 @@ spec:
           env:
             - name: JAVA_OPTS
               value: -XX:MaxRAMPercentage=75.0 -Djava.security.egd=file:/dev/urandom
+            - name: AWS_ACCESS_KEY_ID
+              value: key
+            - name: AWS_SECRET_ACCESS_KEY
+              value: dummy
           envFrom:
             - configMapRef:
                 name: carts
