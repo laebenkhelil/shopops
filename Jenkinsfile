@@ -204,7 +204,8 @@ pipeline {
                       -n ${K8S_NAMESPACE} \
                       --all-containers=true \
                       --tail=100 || true
-
+                    echo "========== CARTS LOGS =========="
+kubectl logs deployment/carts -n ${K8S_NAMESPACE} --all-containers=true --tail=100
                     echo "========== ALL RETAIL RESOURCES =========="
 
                     kubectl get all -n ${K8S_NAMESPACE}
